@@ -1,0 +1,40 @@
+#simple-media-browser .window-content { padding: 0; overflow: hidden; }
+#simple-media-browser.sm-dragging { opacity: 0.25; pointer-events: none; }
+.sm-root { display: flex; flex-direction: column; height: 100%; min-height: 0; }
+.sm-root [hidden] { display: none; }
+.sm-root > header, .sm-root > footer { display: flex; align-items: center; gap: 0.5rem; padding: 0.5rem; flex: none; }
+.sm-root > header input[type="search"] { flex: 1; }
+.sm-root > header select { width: auto; flex: none; }
+.sm-root > header label { display: flex; align-items: center; gap: 0.25rem; white-space: nowrap; flex: none; }
+.sm-root > footer button { width: auto; flex: none; white-space: nowrap; }
+.sm-root .sm-progress { flex: 1; text-align: right; font-size: 0.85em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sm-root .sm-pick { margin: 0; padding: 0.4rem 0.6rem; font-weight: bold; }
+.sm-root > main { display: flex; flex: 1; min-height: 0; border-block: 1px solid rgb(128 128 128 / 40%); }
+.sm-tree { width: 230px; flex: none; overflow: auto; padding: 0.25rem; border-right: 1px solid rgb(128 128 128 / 40%); }
+.sm-tree .sm-line { display: flex; }
+.sm-tree button { background: none; border: none; box-shadow: none; min-height: 0; height: auto; padding: 3px 4px; justify-content: flex-start; color: inherit; font-family: inherit; }
+.sm-tree .sm-arrow { width: 18px; flex: none; }
+.sm-tree .sm-folder { display: flex; width: 100%; gap: 0.4rem; justify-content: space-between; min-width: 0; text-align: left; }
+.sm-tree .sm-folder span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sm-tree .sm-folder small { opacity: 0.7; flex: none; }
+.sm-tree .sm-folder:hover, .sm-tree .sm-folder.active { background: rgb(128 128 128 / 30%); }
+.sm-scroll { flex: 1; min-width: 0; overflow-y: auto; padding: 0.5rem; }
+.sm-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 0.4rem; }
+.sm-card { position: relative; min-width: 0; cursor: pointer; border: 1px solid transparent; border-radius: 4px; padding: 3px; }
+.sm-card:hover, .sm-card:focus-visible { border-color: rgb(128 128 128 / 80%); }
+.sm-card.active { border-color: var(--color-warm-1, #c9593f); background: rgb(128 128 128 / 25%); }
+.sm-card .sm-picture { height: 104px; display: grid; place-items: center; border-radius: 3px; background: rgb(128 128 128 / 22%); font-size: 1.6rem; overflow: hidden; }
+.sm-card .sm-picture img { width: 100%; height: 104px; object-fit: contain; border: none; pointer-events: none; }
+.sm-card.sm-broken .sm-picture { opacity: 0.35; }
+.sm-card.sm-video::after { content: "video"; position: absolute; top: 6px; right: 6px; padding: 0 4px; font-size: 0.65rem; border-radius: 3px; background: rgb(0 0 0 / 70%); color: #fff; }
+.sm-card > span { display: block; font-size: 0.72rem; line-height: 1.2; max-height: 2.4em; overflow: hidden; overflow-wrap: anywhere; }
+.sm-end { min-height: 1px; padding: 0.5rem; text-align: center; }
+.sm-end button { width: auto; margin: 0 auto; }
+.sm-details { width: 220px; flex: none; overflow-y: auto; padding: 0.5rem; border-left: 1px solid rgb(128 128 128 / 40%); overflow-wrap: anywhere; }
+.sm-details:empty { display: none; }
+.sm-details .sm-preview { display: grid; place-items: center; background: rgb(128 128 128 / 22%); margin-bottom: 0.5rem; }
+.sm-details .sm-preview > * { max-width: 100%; max-height: 260px; border: none; }
+.sm-details p { margin: 0.25rem 0; font-size: 0.8rem; }
+.sm-details .sm-path, .sm-details .sm-hint { opacity: 0.8; }
+.sm-details .sm-actions { display: grid; gap: 0.3rem; margin-block: 0.5rem; }
+.sm-choice { display: block; }
