@@ -76,6 +76,68 @@ export async function unpack(text) {
 
 export const shardOf = folder => parseInt(hash(folderKey(folder.source, folder.path)).slice(-4), 16) % SHARDS;
 
+/* ---------- What a file is for, guessed from its folder and file name ---------- */
+
+const VISUAL = KIND.image | KIND.video;
+/** The order here is the order in the menu. A file's use is stored as its place in this list, plus one; 0 is Other. */
+export const USES = [
+  { label: "Maps", kinds: VISUAL, words: "map battlemap battlemat maptile scene floorplan" },
+  { label: "Tokens", kinds: VISUAL, words: "token pawn" },
+  { label: "Tiles and objects", kinds: VISUAL, words: "tile tileset object prop furniture decor clutter doodad structure vegetation flora texture" },
+  { label: "Portraits", kinds: VISUAL, words: "portrait avatar headshot" },
+  { label: "Icons and items", kinds: VISUAL, words: "icon item" },
+  { label: "Handouts", kinds: VISUAL, words: "handout" },
+  { label: "Visual effects", kinds: VISUAL, words: "effect vfx fx animation jb2a" },
+  { label: "Music", kinds: KIND.audio, words: "music soundtrack bgm ost song" },
+  { label: "Ambience", kinds: KIND.audio, words: "ambience ambient ambiance atmosphere soundscape" },
+  { label: "Sound effects", kinds: KIND.audio, words: "sfx effect fx foley" }
+];
+export const OTHER = 0;
+const useCalled = label => USES.findIndex(u => u.label === label) + 1;
+const MAP = useCalled("Maps"), TILE = useCalled("Tiles and objects"), ICON = useCalled("Icons and items"), SOUND = useCalled("Sound effects");
+const wordsFor = kinds => new Map(USES.flatMap((u, i) => (u.kinds & kinds ? u.words.split(" ").map(w => [w, i + 1]) : [])));
+const VISUAL_WORDS = wordsFor(VISUAL), AUDIO_WORDS = wordsFor(KIND.audio);
+
+/** The last telling word wins, as in English: "Map Tiles" are tiles, "Token Map" is a map. */
+function clue(text, table) {
+  const words = text.replace(/([a-z])([A-Z])/g, "$1 $2").toLowerCase().match(/jb2a|[a-z]+/g) ?? [];
+  for (let i = words.length - 1; i >= 0; i--) {
+    const use = table.get(words[i]) ?? table.get(words[i].replace(/s$/, ""));
+    if (use) return use;
+  }
+  return OTHER;
+}
+
+/** Works out a folder once and returns a function for the files in it. */
+function useIn(source, path) {
+  // Foundry's own folders are sorted already, and their file names mislead.
+  if (source === "public" && isInside(path, "icons")) return () => ICON;
+  if (source === "public" && isInside(path, "sounds")) return () => SOUND;
+  const parts = path.split("/");
+  const own = parts.pop();
+  const look = table => {
+    let above = OTHER;
+    for (let i = parts.length - 1; i >= 0 && !above; i--) above = clue(parts[i], table);
+    return { table, own: clue(own, table), above };
+  };
+  const visual = look(VISUAL_WORDS), audio = look(AUDIO_WORDS);
+  const isTilePack = /(^|\/)fa_assets|forgotten.?adventures/i.test(path);
+  // The folder a file sits in says most, then its name, then the folders further up.
+  return (name, kind) => {
+    const { table, own, above } = kind === KIND.audio ? audio : visual;
+    if (own) return own;
+    const stem = name.slice(0, name.lastIndexOf("."));
+    const named = clue(stem, table);
+    if (kind === KIND.audio) return named || above;
+    // Squares, as in Table_3x2 or Tavern_30x40. A small "map" is a drawing of one, to lay on a table.
+    const size = /(?:^|[_ -])(\d{1,2})x(\d{1,2})(?=$|[_ -])/i.exec(stem);
+    const small = size && Math.max(size[1], size[2]) <= 4, large = size && Math.min(size[1], size[2]) >= 12;
+    if (named) return named === MAP && small ? TILE : named;
+    if (large) return MAP;
+    return above || (small || isTilePack ? TILE : OTHER);
+  };
+}
+
 /* ---------- Searching ---------- */
 
 const isWordChar = c => (c >= 97 && c <= 122) || (c >= 48 && c <= 57) || c > 127;
@@ -117,6 +179,19 @@ export class Library {
     }
   }
 
+  /** What each file is for. Worked out the first time it is needed, then kept. */
+  #uses = null;
+  get uses() {
+    if (this.#uses) return this.#uses;
+    const uses = new Uint8Array(this.size);
+    let n = 0;
+    for (const f of this.folders) {
+      const use = useIn(f.source, f.path);
+      for (const name of f.names) { uses[n] = use(decode(name), this.kinds[n]); n++; }
+    }
+    return (this.#uses = uses);
+  }
+
   /** Files are known by number; this turns a number back into a file. */
   file(id) {
     let low = 0, high = this.folders.length - 1;
@@ -130,7 +205,8 @@ export class Library {
   }
 
   /** Best matches first: words in the file name, then parts of words, then folder names. */
-  search({ query = "", kinds = 7, source = null, path = "", unique = false } = {}) {
+  search({ query = "", kinds = 7, use = null, source = null, path = "", unique = false } = {}) {
+    const uses = use === null ? null : this.uses;
     const { want, avoid } = parseQuery(query);
     const tiers = [[], [], []];
     this.folders.forEach((f, i) => {
@@ -140,6 +216,7 @@ export class Library {
       const start = this.starts[i];
       for (let n = 0; n < f.lower.length; n++) {
         if (!(this.kinds[start + n] & kinds)) continue;
+        if (uses && uses[start + n] !== use) continue;
         const name = f.lower[n];
         let tier = 0;
         for (let t = 0; t < want.length; t++) {

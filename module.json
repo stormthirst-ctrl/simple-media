@@ -2,7 +2,7 @@
   "id": "simple-media",
   "title": "Simple Media",
   "description": "Search all your images, videos and sounds from one index that every world shares. Index once, use it anywhere. Free, no dependencies.",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "authors": [{ "name": "Andrew" }],
   "compatibility": { "minimum": "13", "verified": "14.371" },
   "esmodules": ["scripts/main.js"],

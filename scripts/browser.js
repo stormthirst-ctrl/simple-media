@@ -1,4 +1,4 @@
-import { KIND, isInside } from "./library.js";
+import { KIND, OTHER, USES, isInside } from "./library.js";
 import { Library, merge, readFolders, readManifest, roots, route, save, scan, topFolders } from "./storage.js";
 import { cancel, makeMany, request } from "./thumbs.js";
 
@@ -55,7 +55,7 @@ export function defineBrowser() {
     static async open({ pick = null } = {}) {
       const app = (this.#instance ??= new this());
       app.#pick = pick;
-      if (pick) app.#kinds = pick.kinds;
+      if (pick) { app.#kinds = pick.kinds; app.#purpose = null; }
       await app.render({ force: true });
       app.bringToFront();
       app.#start();
@@ -65,6 +65,7 @@ export function defineBrowser() {
     #pick = null;
     #ui = null;
     #kinds = 7;
+    #purpose = null;     // what files are for: a number from USES, or null for all
     #folder = null;      // { source, path }
     #results = [];
     #shown = 0;
@@ -82,7 +83,8 @@ export function defineBrowser() {
       let timer;
       ui.query.addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(() => this.#search(), 200); });
       ui.query.addEventListener("keydown", event => { if (event.key === "Enter") { event.preventDefault(); clearTimeout(timer); this.#search(); } });
-      ui.kind = el("select", { title: "Type of file", onchange: () => { this.#kinds = Number(ui.kind.value); this.#search(); } });
+      ui.kind = el("select", { title: "Type of file", onchange: () => { this.#kinds = Number(ui.kind.value); this.#drawUses(); this.#search(); } });
+      ui.use = el("select", { title: "What the file is for, guessed from its folder and name", onchange: () => { this.#purpose = ui.use.value === "" ? null : Number(ui.use.value); this.#search(); } });
       ui.unique = el("input", { type: "checkbox", onchange: () => this.#search() });
       ui.pick = el("p", { className: "sm-pick" });
       ui.tree = el("nav", { className: "sm-tree" });
@@ -98,7 +100,7 @@ export function defineBrowser() {
       ui.setup = button("", "fa-gear", () => this.#setup(), "Choose which folders to index");
       ui.root = el("div", { className: "sm-root" },
         ui.pick,
-        el("header", {}, ui.query, ui.kind, el("label", { title: "Shows files with the same name only once" }, ui.unique, " Hide duplicates")),
+        el("header", {}, ui.query, ui.kind, ui.use, el("label", { title: "Shows files with the same name only once" }, ui.unique, " Hide duplicates")),
         el("main", {}, ui.tree, ui.scroll, ui.details),
         el("footer", {}, ui.count, ui.progress, ui.stop, ui.previews, ui.check, ui.setup));
 
@@ -126,6 +128,7 @@ export function defineBrowser() {
       ui.kind.replaceChildren(...choices.filter(([, k]) => (k & allowed) === k).map(([label, k]) => el("option", { value: k }, label)));
       if ((this.#kinds & allowed) !== this.#kinds) this.#kinds = allowed;
       ui.kind.value = String(this.#kinds);
+      this.#drawUses();
       this.#busy(this.#job);
       if (!library) ui.count.textContent = "Loading the index...";
       ui.query.focus();
@@ -138,6 +141,15 @@ export function defineBrowser() {
       }
       this.#drawTree();
       this.#search();
+    }
+
+    /** Offer only the uses that fit the chosen type of file: no Music among images. */
+    #drawUses() {
+      const choices = USES.map((u, i) => [u.label, i + 1, u.kinds]).filter(([, , k]) => k & this.#kinds);
+      if (this.#purpose && !choices.some(([, n]) => n === this.#purpose)) this.#purpose = null;
+      this.#ui.use.replaceChildren(el("option", { value: "" }, "All content"),
+        ...choices.map(([label, n]) => el("option", { value: n }, label)), el("option", { value: OTHER }, "Other"));
+      this.#ui.use.value = this.#purpose === null ? "" : String(this.#purpose);
     }
 
     /* ---------- Folders ---------- */
@@ -192,7 +204,7 @@ export function defineBrowser() {
     #search() {
       if (!library) return;
       const ui = this.#ui;
-      this.#results = library.search({ query: ui.query.value, kinds: this.#kinds, unique: ui.unique.checked, ...(this.#folder ?? {}) });
+      this.#results = library.search({ query: ui.query.value, kinds: this.#kinds, use: this.#purpose, unique: ui.unique.checked, ...(this.#folder ?? {}) });
       this.#shown = 0;
       for (const card of ui.grid.children) cancel(card);
       this.cardWatcher.disconnect();
@@ -206,7 +218,7 @@ export function defineBrowser() {
         return;
       }
       ui.count.textContent = `${NUMBER.format(this.#results.length)} file${this.#results.length === 1 ? "" : "s"}`;
-      ui.end.textContent = this.#results.length ? "" : "Nothing matches. Try fewer words, or another folder.";
+      ui.end.textContent = this.#results.length ? "" : "Nothing matches. Try fewer words, another folder, or other filters.";
       this.#more();
     }
 
