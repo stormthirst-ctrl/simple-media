@@ -12,6 +12,7 @@ Unzip into Foundry's `Data/modules/` so that `Data/modules/simple-media/module.j
 - **Open:** Shift+M, the film icon in the Token and Tile controls, or the button in the Scenes tab. GM only.
 - **First time:** choose which folders to index. Every other world then uses that index straight away.
 - **Search:** all words must match the file or folder name. `-word` leaves files out.
+- **Filter:** choose the type of file, and what it is for: maps, tokens, tiles and objects, portraits, icons, handouts, visual effects, music, ambience or sound effects. What a file is for is guessed from its folder and file name, so a folder called `Maps` or `Tokens` helps. Files that give no clue are under "Other".
 - **Place:** drag a picture or video onto the map. The size comes from names such as `Table_3x2.png`, otherwise from the "Pixels per square" setting.
 - **Fill in a field:** any Foundry file window has a "Search with Simple Media" button.
 - **New files:** choose their folder, then "Check for new files". With "Everything" chosen, all folders are checked. Files are never picked up by themselves.
